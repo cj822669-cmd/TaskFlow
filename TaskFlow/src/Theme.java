@@ -9,15 +9,27 @@ import java.util.function.Function;
 
 /** Shared colours, fonts, styled components and message dialogs so every screen looks consistent. */
 public final class Theme {
-    public static final Color PRIMARY = new Color(37, 99, 235);
-    public static final Color PRIMARY_LIGHT = new Color(219, 234, 254);
-    public static final Color SIDEBAR = new Color(15, 23, 42);
-    public static final Color SIDEBAR_HOVER = new Color(30, 41, 59);
-    public static final Color BG = new Color(241, 245, 249);
-    public static final Color TEXT = new Color(15, 23, 42);
-    public static final Color MUTED = new Color(100, 116, 139);
-    public static final Color BORDER = new Color(226, 232, 240);
-    public static final Color ZEBRA = new Color(248, 250, 252);
+    public enum Palette {
+        LIGHT("Light"),
+        DARK("Dark"),
+        OCEAN("Ocean"),
+        FOREST("Forest");
+
+        private final String label;
+        Palette(String label) { this.label = label; }
+        public String getLabel() { return label; }
+    }
+
+    public static Color PRIMARY = new Color(37, 99, 235);
+    public static Color PRIMARY_LIGHT = new Color(219, 234, 254);
+    public static Color SIDEBAR = new Color(15, 23, 42);
+    public static Color SIDEBAR_HOVER = new Color(30, 41, 59);
+    public static Color BG = new Color(241, 245, 249);
+    public static Color CARD = Color.WHITE;
+    public static Color TEXT = new Color(15, 23, 42);
+    public static Color MUTED = new Color(100, 116, 139);
+    public static Color BORDER = new Color(226, 232, 240);
+    public static Color ZEBRA = new Color(248, 250, 252);
     public static final Color SUCCESS = new Color(22, 163, 74);
     public static final Color DANGER = new Color(220, 38, 38);
     public static final Color WARNING = new Color(217, 119, 6);
@@ -33,7 +45,123 @@ public final class Theme {
     public static final Font TABLE_FONT = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 14);
 
+    private static Color previousBg = BG;
+    private static Color previousCard = CARD;
+    private static Color previousText = TEXT;
+    private static Color previousMuted = MUTED;
+    private static Color previousBorder = BORDER;
+    private static Color previousSidebar = SIDEBAR;
+    private static Color previousSidebarHover = SIDEBAR_HOVER;
+    private static Color previousPrimary = PRIMARY;
+    private static Color previousPrimaryLight = PRIMARY_LIGHT;
+    private static Color previousZebra = ZEBRA;
+
     private Theme() { }
+
+    public static Palette getPalette() {
+        String value = java.util.prefs.Preferences.userNodeForPackage(Theme.class).get("theme", Palette.LIGHT.name());
+        try {
+            return Palette.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            return Palette.LIGHT;
+        }
+    }
+
+    public static void applyPalette(Palette palette) {
+        previousBg = BG;
+        previousCard = CARD;
+        previousText = TEXT;
+        previousMuted = MUTED;
+        previousBorder = BORDER;
+        previousSidebar = SIDEBAR;
+        previousSidebarHover = SIDEBAR_HOVER;
+        previousPrimary = PRIMARY;
+        previousPrimaryLight = PRIMARY_LIGHT;
+        previousZebra = ZEBRA;
+
+        switch (palette) {
+            case DARK:
+                PRIMARY = new Color(96, 165, 250);
+                PRIMARY_LIGHT = new Color(30, 58, 95);
+                SIDEBAR = new Color(15, 23, 42);
+                SIDEBAR_HOVER = new Color(51, 65, 85);
+                BG = new Color(30, 41, 59);
+                CARD = new Color(51, 65, 85);
+                TEXT = new Color(248, 250, 252);
+                MUTED = new Color(203, 213, 225);
+                BORDER = new Color(71, 85, 105);
+                ZEBRA = new Color(45, 55, 72);
+                break;
+            case OCEAN:
+                PRIMARY = new Color(14, 165, 233);
+                PRIMARY_LIGHT = new Color(224, 242, 254);
+                SIDEBAR = new Color(12, 74, 110);
+                SIDEBAR_HOVER = new Color(7, 89, 133);
+                BG = new Color(240, 249, 255);
+                CARD = Color.WHITE;
+                TEXT = new Color(12, 74, 110);
+                MUTED = new Color(71, 111, 134);
+                BORDER = new Color(186, 230, 253);
+                ZEBRA = new Color(248, 250, 252);
+                break;
+            case FOREST:
+                PRIMARY = new Color(22, 163, 74);
+                PRIMARY_LIGHT = new Color(220, 252, 231);
+                SIDEBAR = new Color(20, 83, 45);
+                SIDEBAR_HOVER = new Color(21, 128, 61);
+                BG = new Color(240, 253, 244);
+                CARD = Color.WHITE;
+                TEXT = new Color(20, 83, 45);
+                MUTED = new Color(82, 121, 91);
+                BORDER = new Color(187, 247, 208);
+                ZEBRA = new Color(247, 254, 231);
+                break;
+            default:
+                PRIMARY = new Color(37, 99, 235);
+                PRIMARY_LIGHT = new Color(219, 234, 254);
+                SIDEBAR = new Color(15, 23, 42);
+                SIDEBAR_HOVER = new Color(30, 41, 59);
+                BG = new Color(241, 245, 249);
+                CARD = Color.WHITE;
+                TEXT = new Color(15, 23, 42);
+                MUTED = new Color(100, 116, 139);
+                BORDER = new Color(226, 232, 240);
+                ZEBRA = new Color(248, 250, 252);
+                break;
+        }
+
+        java.util.prefs.Preferences.userNodeForPackage(Theme.class).put("theme", palette.name());
+    }
+
+    public static void refresh(Container root) {
+        if (root == null) return;
+        refreshComponent(root);
+        SwingUtilities.updateComponentTreeUI(root);
+        root.revalidate();
+        root.repaint();
+    }
+
+    private static void refreshComponent(Container container) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JComponent) {
+                JComponent c = (JComponent) component;
+                Color bg = c.getBackground();
+                if (bg.equals(previousBg)) c.setBackground(BG);
+                else if (bg.equals(previousCard)) c.setBackground(CARD);
+                else if (bg.equals(previousSidebar)) c.setBackground(SIDEBAR);
+                else if (bg.equals(previousSidebarHover)) c.setBackground(SIDEBAR_HOVER);
+                else if (bg.equals(previousPrimaryLight)) c.setBackground(PRIMARY_LIGHT);
+                else if (bg.equals(previousPrimary)) c.setBackground(PRIMARY);
+                else if (bg.equals(previousZebra)) c.setBackground(ZEBRA);
+
+                Color fg = c.getForeground();
+                if (fg.equals(previousText)) c.setForeground(TEXT);
+                else if (fg.equals(previousMuted)) c.setForeground(MUTED);
+                else if (fg.equals(previousPrimary)) c.setForeground(PRIMARY);
+            }
+            if (component instanceof Container) refreshComponent((Container) component);
+        }
+    }
 
     // ------------------------------------------------------------------ text components
     /** Page title with a short muted explanation underneath. */
@@ -114,7 +242,7 @@ public final class Theme {
     /** White panel with a soft border, used as a "card". */
     public static JPanel card() {
         JPanel p = new JPanel();
-        p.setBackground(Color.WHITE);
+        p.setBackground(CARD);
         p.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER), BorderFactory.createEmptyBorder(16, 18, 16, 18)));
         return p;
@@ -123,7 +251,7 @@ public final class Theme {
     /** Card that always matches the width of its scroll pane (no sideways scrolling) and stretches to fill its height. */
     public static JPanel scrollableCard() {
         JPanel p = new ScrollCard();
-        p.setBackground(Color.WHITE);
+        p.setBackground(CARD);
         p.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER), BorderFactory.createEmptyBorder(16, 18, 16, 18)));
         return p;
@@ -196,7 +324,7 @@ public final class Theme {
 
     public static void styleCombo(JComboBox<?> box, int width) {
         box.setFont(FONT);
-        box.setBackground(Color.WHITE);
+        box.setBackground(CARD);
         box.setPreferredSize(new Dimension(width, 34));
     }
 
@@ -348,7 +476,7 @@ public final class Theme {
             l.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
             l.setFont(TABLE_FONT);
             if (!sel) {
-                l.setBackground(r % 2 == 0 ? Color.WHITE : ZEBRA);
+                l.setBackground(r % 2 == 0 ? CARD : ZEBRA);
                 l.setForeground(TEXT);
             }
             return l;
@@ -361,7 +489,7 @@ public final class Theme {
         private final transient Function<String, Color> colorFn;
         private String text = "";
         private Color color = MUTED;
-        private Color rowBg = Color.WHITE;
+        private Color rowBg = CARD;
 
         public PillRenderer(Function<String, Color> colorFn) { this.colorFn = colorFn; }
 
@@ -369,7 +497,7 @@ public final class Theme {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             text = v == null ? "" : v.toString();
             color = colorFn.apply(text);
-            rowBg = sel ? t.getSelectionBackground() : (r % 2 == 0 ? Color.WHITE : ZEBRA);
+            rowBg = sel ? t.getSelectionBackground() : (r % 2 == 0 ? CARD : ZEBRA);
             return this;
         }
 
@@ -405,7 +533,7 @@ public final class Theme {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             value = v instanceof Integer ? (Integer) v : 0;
-            rowBg = sel ? t.getSelectionBackground() : (r % 2 == 0 ? Color.WHITE : ZEBRA);
+            rowBg = sel ? t.getSelectionBackground() : (r % 2 == 0 ? CARD : ZEBRA);
             return this;
         }
 
@@ -485,7 +613,7 @@ public final class Theme {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(isSelected() ? PRIMARY : Color.WHITE);
+            g2.setColor(isSelected() ? PRIMARY : CARD);
             g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
             if (!isSelected()) {
                 g2.setColor(new Color(203, 213, 225));

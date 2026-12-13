@@ -13,9 +13,11 @@ public class MainFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final transient List<NavButton> navButtons = new ArrayList<>();
+    private JPanel sidebar;
 
     public MainFrame(TaskManager mgr) {
         super("TaskFlow - Project and Task Management System");
+        Theme.applyPalette(Theme.getPalette());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 680));
         setSize(1366, 800);
@@ -23,14 +25,16 @@ public class MainFrame extends JFrame {
         setExtendedState(JFrame.MAXIMIZED_BOTH);
         setLayout(new BorderLayout());
 
+        sidebar = buildSidebar();
         content.setBackground(Theme.BG);
         content.add(new DashboardPanel(mgr, this::showScreen), "Dashboard");
         content.add(new ProjectPanel(mgr), "Projects");
         content.add(new TeamPanel(mgr), "Team");
         content.add(new TaskPanel(mgr), "Tasks");
         content.add(new ReportPanel(mgr), "Reports");
+        content.add(new SettingsPanel(this), "Settings");
 
-        add(buildSidebar(), BorderLayout.WEST);
+        add(sidebar, BorderLayout.WEST);
         add(content, BorderLayout.CENTER);
         showScreen("Dashboard");
     }
@@ -55,7 +59,7 @@ public class MainFrame extends JFrame {
         side.add(Box.createVerticalStrut(30));
 
         String[][] items = {{"Dashboard", "Dashboard"}, {"Projects", "Projects"}, {"Team Members", "Team"},
-                {"Tasks", "Tasks"}, {"Reports", "Reports"}};
+                {"Tasks", "Tasks"}, {"Reports", "Reports"}, {"Settings", "Settings"}};
         for (String[] it : items) {
             NavButton b = new NavButton(it[0], it[1]);
             b.addActionListener(e -> showScreen(b.key));
@@ -84,6 +88,14 @@ public class MainFrame extends JFrame {
     public void showScreen(String key) {
         cards.show(content, key);
         for (NavButton b : navButtons) b.setActive(b.key.equals(key));
+    }
+
+    public void applyTheme(Theme.Palette palette) {
+        Theme.applyPalette(palette);
+        Theme.refresh(sidebar);
+        Theme.refresh(content);
+        getContentPane().setBackground(Theme.BG);
+        repaint();
     }
 
     /** Sidebar menu button with highlight for the active screen. */
