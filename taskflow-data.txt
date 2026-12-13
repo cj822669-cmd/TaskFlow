@@ -1,10 +1,16 @@
 P	PRJ-001	Website Redesign	Redesign the company website with a modern, mobile-friendly layout. fasdf	2026-11-13	2027-01-12	ACTIVE
 P	PRJ-002	Mobile App Launch	Build and release version 1.0 of the customer mobile app.	2026-11-29	2027-02-11	ACTIVE
 P	PRJ-003	Office Network Upgrade	Replace old network equipment in the main office.	2026-10-14	2026-12-23	ACTIVE
+R	Project Manager	true	true	true	true	true	true
+R	Developer	true	true	true	true	true	true
+R	UI/UX Designer	true	true	true	true	true	true
+R	QA Testers	true	true	true	true	true	true
+R	Business Analyst	true	true	true	true	true	true
+R	System Administrator	true	true	true	true	true	true
 M	EMP-001	Maria Santos	Project Manager	maria.santos@example.com
 M	EMP-002	Juan Dela Cruz	Developer	juan.delacruz@example.com
 M	EMP-003	Ana Reyes	UI/UX Designer	ana.reyes@example.com
-M	EMP-004	Carlo Mendoza	QA Tester	carlo.mendoza@example.com
+M	EMP-004	Carlo Mendoza	QA Testers	carlo.mendoza@example.com
 T	TSK-001	PRJ-001	Design homepage mockup	Create the homepage design in Figma.	EMP-003	2026-12-08	HIGH	DONE	100	2026-11-15	2026-12-06
 T	TSK-002	PRJ-001	Develop responsive layout	Code the layout using HTML/CSS.	EMP-002	2026-12-20	HIGH	IN_PROGRESS	60	2026-11-23	
 T	TSK-003	PRJ-001	Write product page content	Prepare all text for the product pages.	EMP-001	2026-12-11	MEDIUM	IN_PROGRESS	40	2026-11-25	
