@@ -9,9 +9,14 @@ import java.util.*;
  */
 public class TaskManager {
     public static final String[] SORT_OPTIONS = {"Due date", "Priority", "Title", "Status", "Progress"};
+    public static final String[] ACCESS_FEATURES = {"Dashboard", "Projects", "Team Members", "Tasks", "Reports", "Settings"};
+    private static final String[] DEFAULT_ROLES = {"Project Manager", "Developer", "UI/UX Designer",
+            "QA Tester", "Business Analyst", "System Administrator"};
 
     private final ArrayList<Project> projects = new ArrayList<>();
     private final ArrayList<TeamMember> members = new ArrayList<>();
+    private final ArrayList<String> roles = new ArrayList<>();
+    private final Map<String, LinkedHashMap<String, Boolean>> roleAccess = new LinkedHashMap<>();
     private final ArrayList<Task> tasks = new ArrayList<>();
     private final List<Runnable> listeners = new ArrayList<>();
     private final DataStore store;
@@ -26,17 +31,31 @@ public class TaskManager {
                 store.load(this);
             } else {
                 SampleData.fill(this);
+                initializeRoles();
                 store.save(this);
             }
+            initializeRoles();
         } catch (Exception e) {
             System.err.println("Could not read data file, using sample data: " + e);
-            projects.clear(); members.clear(); tasks.clear();
+            projects.clear(); members.clear(); roles.clear(); roleAccess.clear(); tasks.clear();
             SampleData.fill(this);
+            initializeRoles();
         }
     }
 
     void loadProject(Project p) { projects.add(p); }
     void loadMember(TeamMember m) { members.add(m); }
+    void loadRole(String role) { addRoleIfMissing(role); }
+    void loadRole(String role, boolean[] permissions) {
+        if (role == null || role.trim().isEmpty()) return;
+        addRoleIfMissing(role);
+        String roleName = roles.get(findRoleIndex(role));
+        LinkedHashMap<String, Boolean> access = defaultPermissions();
+        for (int i = 0; permissions != null && i < ACCESS_FEATURES.length && i < permissions.length; i++) {
+            access.put(ACCESS_FEATURES[i], permissions[i]);
+        }
+        roleAccess.put(roleName, access);
+    }
     void loadTask(Task t) { tasks.add(t); }
 
     public void addChangeListener(Runnable r) { listeners.add(r); }
@@ -53,7 +72,69 @@ public class TaskManager {
     // ------------------------------------------------------------------ getters
     public List<Project> getProjects() { return Collections.unmodifiableList(projects); }
     public List<TeamMember> getMembers() { return Collections.unmodifiableList(members); }
+    public List<String> getRoles() { return Collections.unmodifiableList(roles); }
     public List<Task> getTasks() { return Collections.unmodifiableList(tasks); }
+
+    public boolean hasRoleAccess(String role, String feature) {
+        int index = findRoleIndex(role);
+        if (index < 0) return false;
+        Map<String, Boolean> access = roleAccess.get(roles.get(index));
+        return access != null && Boolean.TRUE.equals(access.get(feature));
+    }
+
+    public void setRoleAccess(String role, String feature, boolean allowed) throws ValidationException {
+        int index = findRoleIndex(role);
+        if (index < 0) throw new ValidationException("Please select a role first.");
+        if (!isAccessFeature(feature)) throw new ValidationException("Unknown application feature.");
+        String roleName = roles.get(index);
+        LinkedHashMap<String, Boolean> access = roleAccess.get(roleName);
+        if (Boolean.valueOf(allowed).equals(access.get(feature))) return;
+        if ("Settings".equals(feature) && !allowed) {
+            int enabledRoles = 0;
+            for (String candidate : roles) {
+                if (hasRoleAccess(candidate, feature)) enabledRoles++;
+            }
+            if (enabledRoles <= 1)
+                throw new ValidationException("At least one role must retain access to Settings.");
+        }
+        access.put(feature, allowed);
+        changed();
+    }
+
+    private boolean isAccessFeature(String feature) {
+        for (String known : ACCESS_FEATURES) if (known.equals(feature)) return true;
+        return false;
+    }
+
+    private LinkedHashMap<String, Boolean> defaultPermissions() {
+        LinkedHashMap<String, Boolean> access = new LinkedHashMap<>();
+        for (String feature : ACCESS_FEATURES) access.put(feature, true);
+        return access;
+    }
+
+    private void initializeRoles() {
+        if (roles.isEmpty()) {
+            for (String role : DEFAULT_ROLES) addRoleIfMissing(role);
+        }
+        for (TeamMember member : members) addRoleIfMissing(member.getRole());
+        boolean settingsAvailable = false;
+        for (String role : roles) {
+            if (hasRoleAccess(role, "Settings")) settingsAvailable = true;
+        }
+        if (!settingsAvailable && !roles.isEmpty()) {
+            roleAccess.get(roles.get(0)).put("Settings", true);
+        }
+    }
+
+    private void addRoleIfMissing(String role) {
+        if (role == null || role.trim().isEmpty()) return;
+        for (String existing : roles) {
+            if (existing.equalsIgnoreCase(role.trim())) return;
+        }
+        String name = role.trim();
+        roles.add(name);
+        roleAccess.put(name, defaultPermissions());
+    }
 
     public Project findProject(String id) {
         for (Project p : projects) if (p.getId().equals(id)) return p;
@@ -190,6 +271,59 @@ public class TaskManager {
     }
 
     // ------------------------------------------------------------------ TEAM MEMBERS
+    public void addRole(String name) throws ValidationException {
+        name = Validator.required(name, "Role name", 30);
+        for (String role : roles) {
+            if (role.equalsIgnoreCase(name))
+                throw new ValidationException("A role named \"" + name + "\" already exists.");
+        }
+        roles.add(name);
+        roleAccess.put(name, defaultPermissions());
+        changed();
+    }
+
+    public void updateRole(String currentName, String newName) throws ValidationException {
+        int index = findRoleIndex(currentName);
+        if (index < 0) throw new ValidationException("Please select a role to update.");
+        newName = Validator.required(newName, "Role name", 30);
+        for (int i = 0; i < roles.size(); i++) {
+            if (i != index && roles.get(i).equalsIgnoreCase(newName))
+                throw new ValidationException("A role named \"" + newName + "\" already exists.");
+        }
+
+        String oldName = roles.get(index);
+        LinkedHashMap<String, Boolean> permissions = roleAccess.remove(oldName);
+        roles.set(index, newName);
+        roleAccess.put(newName, permissions);
+        for (TeamMember member : members) {
+            if (member.getRole().equalsIgnoreCase(oldName)) member.setRole(newName);
+        }
+        changed();
+    }
+
+    public void deleteRole(String name) throws ValidationException {
+        int index = findRoleIndex(name);
+        if (index < 0) throw new ValidationException("Please select a role to delete.");
+        if (roles.size() == 1)
+            throw new ValidationException("At least one role must remain available.");
+        for (TeamMember member : members) {
+            if (member.getRole().equalsIgnoreCase(roles.get(index)))
+                throw new ValidationException("Cannot delete \"" + roles.get(index)
+                        + "\" while team members are assigned to it. Reassign them first.");
+        }
+        String role = roles.remove(index);
+        roleAccess.remove(role);
+        changed();
+    }
+
+    private int findRoleIndex(String name) {
+        if (name == null) return -1;
+        for (int i = 0; i < roles.size(); i++) {
+            if (roles.get(i).equalsIgnoreCase(name.trim())) return i;
+        }
+        return -1;
+    }
+
     public TeamMember addMember(String name, String role, String email) throws ValidationException {
         name = Validator.required(name, "Name", 40);
         role = Validator.required(role, "Role", 30);
@@ -199,6 +333,7 @@ public class TaskManager {
                 throw new ValidationException("The email \"" + email + "\" is already used by " + m.getName() + ".");
         }
         TeamMember m = new TeamMember(nextMemberId(), name, role, email);
+        addRoleIfMissing(role);
         members.add(m);
         changed();
         return m;
@@ -214,6 +349,7 @@ public class TaskManager {
             if (other != m && other.getEmail().equalsIgnoreCase(email))
                 throw new ValidationException("The email \"" + email + "\" is already used by " + other.getName() + ".");
         }
+        addRoleIfMissing(role);
         m.setName(name); m.setRole(role); m.setEmail(email);
         changed();
     }

@@ -22,11 +22,12 @@ View dashboard / generate reports → Mark project Completed (only when all its 
 |---|---|
 | Dashboard | Totals, per-project progress bars, tasks overdue or due within 7 days |
 | Projects | Add / view / search / update / delete; unique names; dates validated |
-| Team Members | Add / view / search / update / delete; unique valid email; role combo box |
+| Team Members | Add / view / search / update / delete; unique valid email; choose a managed role or enter an individual role |
+| Settings | Manage roles and configure per-role access to each sidebar screen; select the active team member for the current session |
 | Tasks | Add, assign, update, delete; filter by project/status/priority/assignee/keyword; sort; overdue-only and hide-completed check boxes |
 | Status workflow | "Next Step" and "Mark Done" buttons; invalid status jumps are rejected |
 | Reports | Project Progress, Overdue Tasks, Team Workload, Task Status Summary; save as .txt |
-| Persistence | Data auto-saved to `taskflow-data.txt` and reloaded on the next start |
+| Persistence | Projects, roles, role access, members and tasks auto-saved to `taskflow-data.txt` and reloaded on the next start |
 
 ## Business rules (validation)
 * Required fields, max lengths, valid dates (yyyy-MM-dd), valid email format.
@@ -35,6 +36,9 @@ View dashboard / generate reports → Mark project Completed (only when all its 
 * A project with tasks cannot be deleted; a team member with assigned tasks cannot be deleted; Done tasks cannot be deleted.
 * A project can be Completed only when every task is Done; tasks cannot be added to a Completed project.
 * Done = 100%, To Do = 0%, and 100% progress is only allowed when the status is Done.
+* At least one role must retain Settings access so role permissions can be managed.
+
+Role-based sidebar access is a local session convenience, not secure authentication: users can select a team member without credentials.
 
 ## Classes and responsibilities
 | Class | Responsibility |

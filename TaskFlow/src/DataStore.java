@@ -22,6 +22,15 @@ public class DataStore {
                 w.println(join("P", p.getId(), p.getName(), p.getDescription(),
                         p.getStartDate().toString(), p.getDueDate().toString(), p.getStatus().name()));
             }
+            for (String role : m.getRoles()) {
+                String[] record = new String[TaskManager.ACCESS_FEATURES.length + 2];
+                record[0] = "R";
+                record[1] = role;
+                for (int i = 0; i < TaskManager.ACCESS_FEATURES.length; i++) {
+                    record[i + 2] = String.valueOf(m.hasRoleAccess(role, TaskManager.ACCESS_FEATURES[i]));
+                }
+                w.println(join(record));
+            }
             for (TeamMember t : m.getMembers()) {
                 w.println(join("M", t.getId(), t.getName(), t.getRole(), t.getEmail()));
             }
@@ -52,6 +61,16 @@ public class DataStore {
                     case "M":
                         m.loadMember(new TeamMember(f[1], f[2], f[3], f[4]));
                         break;
+                    case "R": {
+                        boolean[] permissions = new boolean[TaskManager.ACCESS_FEATURES.length];
+                        java.util.Arrays.fill(permissions, true);
+                        for (int i = 0; i < permissions.length && i + 2 < f.length; i++) {
+                            if ("true".equalsIgnoreCase(f[i + 2])) permissions[i] = true;
+                            else if ("false".equalsIgnoreCase(f[i + 2])) permissions[i] = false;
+                        }
+                        m.loadRole(f[1], permissions);
+                        break;
+                    }
                     case "T":
                         m.loadTask(new Task(f[1], f[2], f[3], f[4], f[5], LocalDate.parse(f[6]),
                                 Priority.valueOf(f[7]), TaskStatus.valueOf(f[8]), Integer.parseInt(f[9]),

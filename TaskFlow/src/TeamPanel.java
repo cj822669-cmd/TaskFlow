@@ -7,14 +7,12 @@ import java.awt.*;
 /** Screen for managing team members. */
 public class TeamPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private static final String[] ROLES = {"Project Manager", "Developer", "UI/UX Designer",
-            "QA Tester", "Business Analyst", "System Administrator"};
 
     private final transient TaskManager mgr;
     private final JTextField idField = Theme.field();
     private final JTextField nameField = Theme.field("e.g. Maria Santos");
     private final JTextField emailField = Theme.field("name@example.com");
-    private final JComboBox<String> roleBox = new JComboBox<>(ROLES);
+    private final JComboBox<String> roleBox = new JComboBox<>();
     private final JTextField searchField = Theme.field("Search by name, role or email...");
     private final JLabel banner = Theme.banner();
     private final JButton addBtn = Theme.button("Add Member", Theme.SUCCESS);
@@ -36,7 +34,11 @@ public class TeamPanel extends JPanel {
         add(Theme.header("Team Members", "People who can be assigned to tasks. Click a row to edit."), BorderLayout.NORTH);
         add(buildTable(), BorderLayout.CENTER);
         add(buildForm(), BorderLayout.EAST);
-        mgr.addChangeListener(this::refresh);
+        mgr.addChangeListener(() -> {
+            reloadRoles();
+            refresh();
+        });
+        reloadRoles();
         clearForm();
         refresh();
     }
@@ -67,12 +69,13 @@ public class TeamPanel extends JPanel {
         idField.setEditable(false);
         idField.setBackground(new Color(241, 245, 249));
         Theme.styleCombo(roleBox, 100);
+        roleBox.setEditable(true);
 
         Theme.addWide(card, Theme.section("Member Details"), 0);
         Theme.addWide(card, banner, 10);
         Theme.addField(card, "Member ID (automatic)", idField);
         Theme.addField(card, "Full name *", nameField);
-        Theme.addField(card, "Role *", roleBox);
+        Theme.addField(card, "Role * (choose or enter one)", roleBox);
         Theme.addField(card, "Email *", emailField);
 
         JPanel btns = new JPanel(new GridLayout(2, 2, 10, 10));
@@ -98,7 +101,7 @@ public class TeamPanel extends JPanel {
 
     private void onAdd() {
         try {
-            TeamMember m = mgr.addMember(nameField.getText(), (String) roleBox.getSelectedItem(), emailField.getText());
+            TeamMember m = mgr.addMember(nameField.getText(), selectedRole(), emailField.getText());
             clearForm();
             Theme.success(this, m.getName() + " was added as " + m.getId() + ".");
         } catch (ValidationException ex) {
@@ -110,7 +113,7 @@ public class TeamPanel extends JPanel {
 
     private void onUpdate() {
         try {
-            mgr.updateMember(idField.getText(), nameField.getText(), (String) roleBox.getSelectedItem(), emailField.getText());
+            mgr.updateMember(idField.getText(), nameField.getText(), selectedRole(), emailField.getText());
             Theme.success(this, "Member " + idField.getText() + " was updated.");
         } catch (ValidationException ex) {
             Theme.warn(this, ex.getMessage());
@@ -149,8 +152,39 @@ public class TeamPanel extends JPanel {
         idField.setText("");
         nameField.setText("");
         emailField.setText("");
-        roleBox.setSelectedIndex(0);
+        if (roleBox.getItemCount() > 0) roleBox.setSelectedIndex(0);
         setMode(false);
+    }
+
+    private String selectedRole() {
+        Object value = roleBox.isEditable() ? roleBox.getEditor().getItem() : roleBox.getSelectedItem();
+        return value == null ? "" : value.toString();
+    }
+
+    private void reloadRoles() {
+        String selected = selectedRole();
+        boolean selectedWasManaged = false;
+        for (int i = 0; i < roleBox.getItemCount(); i++) {
+            if (roleBox.getItemAt(i).equals(selected)) selectedWasManaged = true;
+        }
+        if (!idField.getText().isEmpty()) {
+            TeamMember member = mgr.findMember(idField.getText());
+            if (member != null) {
+                selected = member.getRole();
+                selectedWasManaged = true;
+            }
+        }
+        roleBox.removeAllItems();
+        for (String role : mgr.getRoles()) roleBox.addItem(role);
+        boolean selectedStillManaged = false;
+        for (int i = 0; i < roleBox.getItemCount(); i++) {
+            if (roleBox.getItemAt(i).equals(selected)) selectedStillManaged = true;
+        }
+        if (selected != null && !selected.trim().isEmpty() && (!selectedWasManaged || selectedStillManaged)) {
+            roleBox.setSelectedItem(selected);
+        } else if (roleBox.getItemCount() > 0) {
+            roleBox.setSelectedIndex(0);
+        }
     }
 
     private void refresh() {

@@ -13,10 +13,15 @@ public class MainFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final transient List<NavButton> navButtons = new ArrayList<>();
+    private final TaskManager manager;
+    private final JComboBox<TeamMember> activeMemberBox = new JComboBox<>();
     private JPanel sidebar;
+    private boolean refreshingMembers;
+    private String currentScreen;
 
     public MainFrame(TaskManager mgr) {
         super("TaskFlow - Project and Task Management System");
+        this.manager = mgr;
         Theme.applyPalette(Theme.getPalette());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 680));
@@ -32,10 +37,13 @@ public class MainFrame extends JFrame {
         content.add(new TeamPanel(mgr), "Team");
         content.add(new TaskPanel(mgr), "Tasks");
         content.add(new ReportPanel(mgr), "Reports");
-        content.add(new SettingsPanel(this), "Settings");
+        content.add(new SettingsPanel(this, mgr), "Settings");
+        content.add(buildNoAccessPanel(), "NoAccess");
 
         add(sidebar, BorderLayout.WEST);
         add(content, BorderLayout.CENTER);
+        mgr.addChangeListener(this::refreshSessionMembers);
+        refreshSessionMembers();
         showScreen("Dashboard");
     }
 
@@ -68,6 +76,31 @@ public class MainFrame extends JFrame {
             side.add(Box.createVerticalStrut(6));
         }
 
+        JLabel sessionLabel = new JLabel("SESSION MEMBER");
+        sessionLabel.setFont(Theme.SMALL_BOLD);
+        sessionLabel.setForeground(new Color(148, 163, 184));
+        sessionLabel.setAlignmentX(LEFT_ALIGNMENT);
+        Theme.styleCombo(activeMemberBox, 166);
+        activeMemberBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        activeMemberBox.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean selected, boolean focus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
+                if (value instanceof TeamMember) label.setText(((TeamMember) value).getName());
+                return label;
+            }
+        });
+        activeMemberBox.addActionListener(e -> {
+            if (!refreshingMembers) applyMemberAccess();
+        });
+        side.add(Box.createVerticalStrut(12));
+        side.add(sessionLabel);
+        side.add(Box.createVerticalStrut(6));
+        side.add(activeMemberBox);
+        side.add(Box.createVerticalStrut(14));
+
         side.add(Box.createVerticalGlue());
         JLabel date = new JLabel(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")));
         date.setFont(Theme.FONT);
@@ -86,8 +119,73 @@ public class MainFrame extends JFrame {
     }
 
     public void showScreen(String key) {
+        if (!"NoAccess".equals(key) && !hasAccess(key)) {
+            Theme.warn(this, "The active team member does not have access to " + featureForScreen(key) + ".");
+            return;
+        }
         cards.show(content, key);
+        currentScreen = key;
         for (NavButton b : navButtons) b.setActive(b.key.equals(key));
+    }
+
+    private JPanel buildNoAccessPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(Theme.BG);
+        JPanel message = Theme.header("No menu access",
+                "Choose a different session member from the sidebar or update this role's permissions in Settings.");
+        panel.add(message);
+        return panel;
+    }
+
+    private void refreshSessionMembers() {
+        String selectedId = null;
+        Object selected = activeMemberBox.getSelectedItem();
+        if (selected instanceof TeamMember) selectedId = ((TeamMember) selected).getId();
+        refreshingMembers = true;
+        try {
+            activeMemberBox.removeAllItems();
+            TeamMember selectedMember = null;
+            for (TeamMember member : manager.getMembers()) {
+                activeMemberBox.addItem(member);
+                if (member.getId().equals(selectedId)) selectedMember = member;
+            }
+            if (selectedMember != null) activeMemberBox.setSelectedItem(selectedMember);
+            else if (activeMemberBox.getItemCount() > 0) activeMemberBox.setSelectedIndex(0);
+        } finally {
+            refreshingMembers = false;
+        }
+        applyMemberAccess();
+    }
+
+    private void applyMemberAccess() {
+        for (NavButton button : navButtons) button.setVisible(hasAccess(button.key));
+        if (currentScreen == null || "NoAccess".equals(currentScreen) || !hasAccess(currentScreen)) {
+            boolean navigated = false;
+            for (NavButton button : navButtons) {
+                if (button.isVisible()) {
+                    showScreen(button.key);
+                    navigated = true;
+                    break;
+                }
+            }
+            if (!navigated) {
+                cards.show(content, "NoAccess");
+                currentScreen = "NoAccess";
+                for (NavButton button : navButtons) button.setActive(false);
+            }
+        }
+        sidebar.revalidate();
+        sidebar.repaint();
+    }
+
+    private boolean hasAccess(String key) {
+        TeamMember member = (TeamMember) activeMemberBox.getSelectedItem();
+        if (member == null) return true;
+        return manager.hasRoleAccess(member.getRole(), featureForScreen(key));
+    }
+
+    private String featureForScreen(String key) {
+        return "Team".equals(key) ? "Team Members" : key;
     }
 
     public void applyTheme(Theme.Palette palette) {
