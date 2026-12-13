@@ -1,10 +1,9 @@
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 /** Home screen: key numbers, quick actions, project progress and tasks that need attention. */
 public class DashboardPanel extends JPanel {

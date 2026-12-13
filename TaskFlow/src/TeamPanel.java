@@ -1,8 +1,8 @@
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
 
 /** Screen for managing team members. */
 public class TeamPanel extends JPanel {
@@ -48,8 +48,11 @@ public class TeamPanel extends JPanel {
         card.setLayout(new BorderLayout(0, 12));
         searchField.setPreferredSize(new Dimension(300, 36));
         searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
             public void insertUpdate(DocumentEvent e) { refresh(); }
+            @Override
             public void removeUpdate(DocumentEvent e) { refresh(); }
+            @Override
             public void changedUpdate(DocumentEvent e) { refresh(); }
         });
         Theme.styleTable(table);

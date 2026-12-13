@@ -1,9 +1,9 @@
+import java.awt.*;
+import java.time.LocalDate;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.time.LocalDate;
 
 /** Screen for adding, viewing, searching, updating and deleting projects. */
 public class ProjectPanel extends JPanel {
@@ -52,6 +52,7 @@ public class ProjectPanel extends JPanel {
         top.setOpaque(false);
         top.add(searchField, BorderLayout.CENTER);
         searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
             public void insertUpdate(DocumentEvent e) { refresh(); }
             public void removeUpdate(DocumentEvent e) { refresh(); }
             public void changedUpdate(DocumentEvent e) { refresh(); }

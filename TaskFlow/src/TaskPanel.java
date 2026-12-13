@@ -1,11 +1,11 @@
-import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableModel;
 
 /** Main working screen: create, assign, update, filter, sort and delete tasks. */
 public class TaskPanel extends JPanel {
@@ -120,8 +120,11 @@ public class TaskPanel extends JPanel {
         r3.add(countLabel);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
             public void insertUpdate(DocumentEvent e) { refreshTable(); }
+            @Override
             public void removeUpdate(DocumentEvent e) { refreshTable(); }
+            @Override
             public void changedUpdate(DocumentEvent e) { refreshTable(); }
         });
         java.awt.event.ActionListener al = e -> { if (!updating) refreshTable(); };
