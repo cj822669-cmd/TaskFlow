@@ -25,22 +25,15 @@ public class TaskManager {
 
     // ------------------------------------------------------------------ loading / saving
     /** Loads saved data, or creates sample data on the very first run. */
-    public void load() {
-        try {
-            if (store.exists()) {
-                store.load(this);
-            } else {
-                SampleData.fill(this);
-                initializeRoles();
-                store.save(this);
-            }
-            initializeRoles();
-        } catch (Exception e) {
-            System.err.println("Could not read data file, using sample data: " + e);
-            projects.clear(); members.clear(); roles.clear(); roleAccess.clear(); tasks.clear();
+    public void load() throws IOException {
+        if (store.exists()) {
+            store.load(this);
+        } else {
             SampleData.fill(this);
             initializeRoles();
+            store.save(this);
         }
+        initializeRoles();
     }
 
     void loadProject(Project p) { projects.add(p); }
@@ -61,12 +54,17 @@ public class TaskManager {
     public void addChangeListener(Runnable r) { listeners.add(r); }
 
     private void changed() {
+        IOException saveFailure = null;
         try {
             store.save(this);
         } catch (IOException e) {
-            System.err.println("Warning: data could not be saved: " + e.getMessage());
+            saveFailure = e;
         }
         for (Runnable r : listeners) r.run();
+        if (saveFailure != null) {
+            throw new IllegalStateException("The change is visible for this session but could not be saved to "
+                    + store.getPath() + ".", saveFailure);
+        }
     }
 
     // ------------------------------------------------------------------ getters

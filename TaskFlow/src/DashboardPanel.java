@@ -62,7 +62,7 @@ public class DashboardPanel extends JPanel {
         row.setOpaque(false);
         for (int i = 0; i < 6; i++) {
             JPanel c = new JPanel(new BorderLayout(0, 2));
-            c.setBackground(Color.WHITE);
+            c.setBackground(Theme.CARD);
             c.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 0, 4, 0, colors[i]),
                     BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),
@@ -82,7 +82,7 @@ public class DashboardPanel extends JPanel {
         card.setLayout(new BorderLayout(0, 12));
         card.add(Theme.section("Project Progress"), BorderLayout.NORTH);
         progressList.setLayout(new BoxLayout(progressList, BoxLayout.Y_AXIS));
-        progressList.setBackground(Color.WHITE);
+        progressList.setBackground(Theme.CARD);
         JScrollPane sp = Theme.scroll(progressList, 0);
         sp.setBorder(null);
         card.add(sp, BorderLayout.CENTER);
@@ -106,6 +106,9 @@ public class DashboardPanel extends JPanel {
         table.getColumnModel().getColumn(2).setPreferredWidth(120);
         table.getColumnModel().getColumn(3).setPreferredWidth(100);
         table.getColumnModel().getColumn(4).setPreferredWidth(110);
+        table.setRowHeight(52);
+        for (int column : new int[]{1, 2})
+            table.getColumnModel().getColumn(column).setCellRenderer(new Theme.WrappedTextRenderer());
         table.getColumnModel().getColumn(4).setCellRenderer(new Theme.PillRenderer(Theme::badgeColor));
         table.getColumnModel().getColumn(3).setCellRenderer(new Theme.ZebraRenderer() {
             private static final long serialVersionUID = 1L;
@@ -143,7 +146,7 @@ public class DashboardPanel extends JPanel {
             int done = 0;
             for (Task t : own) if (t.getStatus() == TaskStatus.DONE) done++;
             JPanel row = new JPanel(new BorderLayout(0, 6));
-            row.setBackground(Color.WHITE);
+            row.setBackground(Theme.CARD);
             row.setBorder(BorderFactory.createEmptyBorder(8, 2, 12, 10));
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
             JLabel name = new JLabel(p.getName());

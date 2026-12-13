@@ -61,6 +61,8 @@ public class ProjectPanel extends JPanel {
         table.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) loadSelected(); });
         int[] w = {70, 220, 100, 100, 110, 60, 80};
         for (int i = 0; i < w.length; i++) table.getColumnModel().getColumn(i).setPreferredWidth(w[i]);
+        table.setRowHeight(58);
+        table.getColumnModel().getColumn(1).setCellRenderer(new Theme.WrappedTextRenderer());
         table.getColumnModel().getColumn(4).setCellRenderer(new Theme.PillRenderer(Theme::badgeColor));
         card.add(top, BorderLayout.NORTH);
         card.add(Theme.scroll(table, 0), BorderLayout.CENTER);
@@ -72,7 +74,8 @@ public class ProjectPanel extends JPanel {
         card.setLayout(new GridBagLayout());
         card.setPreferredSize(new Dimension(360, 100));
         idField.setEditable(false);
-        idField.setBackground(new Color(241, 245, 249));
+        idField.setBackground(Theme.BG);
+        idField.setForeground(Theme.TEXT);
         Theme.styleCombo(statusBox, 100);
 
         Theme.addWide(card, Theme.section("Project Details"), 0);

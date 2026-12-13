@@ -147,6 +147,9 @@ public class TaskPanel extends JPanel {
         table.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) loadSelected(); });
         int[] w = {66, 96, 150, 96, 88, 72, 96, 90};
         for (int i = 0; i < w.length; i++) table.getColumnModel().getColumn(i).setPreferredWidth(w[i]);
+        table.setRowHeight(58);
+        for (int column : new int[]{1, 2, 3})
+            table.getColumnModel().getColumn(column).setCellRenderer(new Theme.WrappedTextRenderer());
         table.getColumnModel().getColumn(4).setCellRenderer(new DueRenderer());
         table.getColumnModel().getColumn(5).setCellRenderer(new Theme.PillRenderer(Theme::badgeColor));
         table.getColumnModel().getColumn(6).setCellRenderer(new Theme.PillRenderer(Theme::badgeColor));
@@ -159,7 +162,8 @@ public class TaskPanel extends JPanel {
         JPanel card = Theme.scrollableCard();
         card.setLayout(new GridBagLayout());
         idField.setEditable(false);
-        idField.setBackground(new Color(241, 245, 249));
+        idField.setBackground(Theme.BG);
+        idField.setForeground(Theme.TEXT);
         Theme.styleCombo(projectBox, 100);
         Theme.styleCombo(assigneeBox, 100);
         Theme.styleCombo(priorityBox, 100);

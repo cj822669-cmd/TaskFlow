@@ -57,6 +57,9 @@ public class TeamPanel extends JPanel {
         table.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) loadSelected(); });
         int[] w = {70, 150, 130, 220, 80, 60};
         for (int i = 0; i < w.length; i++) table.getColumnModel().getColumn(i).setPreferredWidth(w[i]);
+        table.setRowHeight(58);
+        for (int column : new int[]{1, 2, 3})
+            table.getColumnModel().getColumn(column).setCellRenderer(new Theme.WrappedTextRenderer());
         card.add(searchField, BorderLayout.NORTH);
         card.add(Theme.scroll(table, 0), BorderLayout.CENTER);
         return card;
@@ -67,7 +70,8 @@ public class TeamPanel extends JPanel {
         card.setLayout(new GridBagLayout());
         card.setPreferredSize(new Dimension(360, 100));
         idField.setEditable(false);
-        idField.setBackground(new Color(241, 245, 249));
+        idField.setBackground(Theme.BG);
+        idField.setForeground(Theme.TEXT);
         Theme.styleCombo(roleBox, 100);
         roleBox.setEditable(true);
 

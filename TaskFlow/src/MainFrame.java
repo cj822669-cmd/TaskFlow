@@ -10,18 +10,27 @@ import java.util.List;
 /** Main window: left navigation menu + a CardLayout that switches between the screens. */
 public class MainFrame extends JFrame {
     private static final long serialVersionUID = 1L;
+    static final int MIN_SIDEBAR_WIDTH = 190;
+    static final int MAX_SIDEBAR_WIDTH = 360;
+    static final int DEFAULT_SIDEBAR_WIDTH = 220;
+    private static final String SIDEBAR_WIDTH_KEY = "sidebarWidth";
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final transient List<NavButton> navButtons = new ArrayList<>();
     private final TaskManager manager;
     private final JComboBox<TeamMember> activeMemberBox = new JComboBox<>();
     private JPanel sidebar;
+    private JSplitPane mainSplit;
+    private int sidebarWidth;
     private boolean refreshingMembers;
     private String currentScreen;
+    private java.util.function.IntConsumer sidebarWidthListener = width -> { };
 
     public MainFrame(TaskManager mgr) {
         super("TaskFlow - Project and Task Management System");
         this.manager = mgr;
+        sidebarWidth = clampSidebarWidth(java.util.prefs.Preferences.userNodeForPackage(MainFrame.class)
+                .getInt(SIDEBAR_WIDTH_KEY, DEFAULT_SIDEBAR_WIDTH));
         Theme.applyPalette(Theme.getPalette());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 680));
@@ -32,6 +41,7 @@ public class MainFrame extends JFrame {
 
         sidebar = buildSidebar();
         content.setBackground(Theme.BG);
+        content.setMinimumSize(new Dimension(700, 0));
         content.add(new DashboardPanel(mgr, this::showScreen), "Dashboard");
         content.add(new ProjectPanel(mgr), "Projects");
         content.add(new TeamPanel(mgr), "Team");
@@ -40,8 +50,18 @@ public class MainFrame extends JFrame {
         content.add(new SettingsPanel(this, mgr), "Settings");
         content.add(buildNoAccessPanel(), "NoAccess");
 
-        add(sidebar, BorderLayout.WEST);
-        add(content, BorderLayout.CENTER);
+        mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, sidebar, content);
+        mainSplit.setContinuousLayout(true);
+        mainSplit.setOneTouchExpandable(true);
+        mainSplit.setResizeWeight(0);
+        mainSplit.setDividerSize(8);
+        mainSplit.setBorder(null);
+        mainSplit.setBackground(Theme.BG);
+        mainSplit.setDividerLocation(sidebarWidth);
+        mainSplit.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, e -> {
+            saveSidebarWidth(mainSplit.getDividerLocation());
+        });
+        add(mainSplit, BorderLayout.CENTER);
         mgr.addChangeListener(this::refreshSessionMembers);
         refreshSessionMembers();
         showScreen("Dashboard");
@@ -50,7 +70,8 @@ public class MainFrame extends JFrame {
     private JPanel buildSidebar() {
         JPanel side = new JPanel();
         side.setBackground(Theme.SIDEBAR);
-        side.setPreferredSize(new Dimension(190, 100));
+        side.setPreferredSize(new Dimension(sidebarWidth, 100));
+        side.setMinimumSize(new Dimension(MIN_SIDEBAR_WIDTH, 0));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         side.setBorder(BorderFactory.createEmptyBorder(26, 12, 18, 12));
 
@@ -102,7 +123,8 @@ public class MainFrame extends JFrame {
         side.add(Box.createVerticalStrut(14));
 
         side.add(Box.createVerticalGlue());
-        JLabel date = new JLabel(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")));
+        JLabel date = new JLabel(LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")));
+        date.setToolTipText(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")));
         date.setFont(Theme.FONT);
         date.setForeground(new Color(148, 163, 184));
         date.setAlignmentX(LEFT_ALIGNMENT);
@@ -192,8 +214,38 @@ public class MainFrame extends JFrame {
         Theme.applyPalette(palette);
         Theme.refresh(sidebar);
         Theme.refresh(content);
+        mainSplit.setBackground(Theme.BG);
         getContentPane().setBackground(Theme.BG);
         repaint();
+    }
+
+    public int getSidebarWidth() {
+        return mainSplit == null ? sidebarWidth : mainSplit.getDividerLocation();
+    }
+
+    public void setSidebarWidthListener(java.util.function.IntConsumer listener) {
+        sidebarWidthListener = listener;
+        sidebarWidthListener.accept(getSidebarWidth());
+    }
+
+    public void setSidebarWidth(int width) {
+        sidebarWidth = clampSidebarWidth(width);
+        if (mainSplit != null && mainSplit.getDividerLocation() != sidebarWidth) {
+            mainSplit.setDividerLocation(sidebarWidth);
+            return;
+        }
+        saveSidebarWidth(sidebarWidth);
+    }
+
+    private void saveSidebarWidth(int width) {
+        sidebarWidth = clampSidebarWidth(width);
+        java.util.prefs.Preferences.userNodeForPackage(MainFrame.class)
+                .putInt(SIDEBAR_WIDTH_KEY, sidebarWidth);
+        sidebarWidthListener.accept(sidebarWidth);
+    }
+
+    private static int clampSidebarWidth(int width) {
+        return Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, width));
     }
 
     /** Sidebar menu button with highlight for the active screen. */
@@ -214,6 +266,7 @@ public class MainFrame extends JFrame {
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 14));
             setAlignmentX(LEFT_ALIGNMENT);
+            setPreferredSize(new Dimension(196, 46));
             setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {

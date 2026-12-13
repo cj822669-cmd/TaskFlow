@@ -17,8 +17,17 @@ public class Main {
                     JOptionPane.showMessageDialog(null, "Something went wrong: " + e.getMessage(),
                             "Unexpected error", JOptionPane.ERROR_MESSAGE));
 
-            TaskManager manager = new TaskManager(new DataStore("taskflow-data.txt"));
-            manager.load();
+            DataStore store = new DataStore("taskflow-data.txt");
+            TaskManager manager = new TaskManager(store);
+            try {
+                manager.load();
+            } catch (java.io.IOException | RuntimeException ex) {
+                JOptionPane.showMessageDialog(null,
+                        "TaskFlow could not load or initialize its data file:\n" + store.getPath()
+                                + "\n\n" + ex.getMessage() + "\n\nThe application will close without replacing the data.",
+                        "Data Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             new MainFrame(manager).setVisible(true);
         });
     }

@@ -9,17 +9,15 @@ public class SettingsPanel extends JPanel {
     private final MainFrame frame;
     private final TaskManager manager;
     private final JLabel current = Theme.muted(" ");
+    private final JLabel sidebarWidthValue = Theme.muted("");
+    private final JSlider sidebarWidthSlider = new JSlider(MainFrame.MIN_SIDEBAR_WIDTH,
+            MainFrame.MAX_SIDEBAR_WIDTH, MainFrame.DEFAULT_SIDEBAR_WIDTH);
     private final java.util.List<JToggleButton> themeButtons = new java.util.ArrayList<>();
     private final JTextField roleField = Theme.field("e.g. Product Designer");
     private final JButton addRoleButton = Theme.button("Add Role", Theme.SUCCESS);
     private final JButton updateRoleButton = Theme.button("Save Changes", Theme.PRIMARY);
     private final JButton deleteRoleButton = Theme.button("Delete Role", Theme.DANGER);
     private final JButton clearRoleButton = Theme.button("Clear", Theme.GRAY_BTN);
-    private final DefaultTableModel roleModel = new DefaultTableModel(new String[]{"Role"}, 0) {
-        private static final long serialVersionUID = 1L;
-        @Override public boolean isCellEditable(int row, int column) { return false; }
-    };
-    private final JTable roleTable = Theme.table(roleModel);
     private final DefaultTableModel accessModel = new DefaultTableModel(accessColumns(), 0) {
         private static final long serialVersionUID = 1L;
         @Override public boolean isCellEditable(int row, int column) { return column > 0; }
@@ -44,12 +42,8 @@ public class SettingsPanel extends JPanel {
         tabs.addTab("Team Roles", buildRolePanel());
         add(tabs, BorderLayout.CENTER);
 
-        manager.addChangeListener(() -> {
-            refreshRoles();
-            refreshAccessMatrix();
-        });
+        manager.addChangeListener(this::refreshAccessMatrix);
         setRoleMode(false);
-        refreshRoles();
         refreshAccessMatrix();
     }
 
@@ -70,9 +64,36 @@ public class SettingsPanel extends JPanel {
                 new Color(22, 163, 74), new Color(240, 253, 244), new Color(20, 83, 45));
         card.add(themes, BorderLayout.CENTER);
 
-        JPanel bottom = new JPanel(new BorderLayout());
+        sidebarWidthSlider.setValue(frame.getSidebarWidth());
+        sidebarWidthSlider.setMajorTickSpacing(45);
+        sidebarWidthSlider.setMinorTickSpacing(15);
+        sidebarWidthSlider.setPaintTicks(true);
+        sidebarWidthSlider.setToolTipText("Adjust the sidebar width. You can also drag its divider.");
+        sidebarWidthValue.setPreferredSize(new Dimension(48, 20));
+        sidebarWidthValue.setText(sidebarWidthSlider.getValue() + " px");
+        frame.setSidebarWidthListener(width -> {
+            if (sidebarWidthSlider.getValue() != width) sidebarWidthSlider.setValue(width);
+            sidebarWidthValue.setText(width + " px");
+        });
+        sidebarWidthSlider.addChangeListener(e -> {
+            int width = sidebarWidthSlider.getValue();
+            sidebarWidthValue.setText(width + " px");
+            frame.setSidebarWidth(width);
+        });
+
+        JPanel widthControl = new JPanel(new BorderLayout(8, 0));
+        widthControl.setOpaque(false);
+        widthControl.add(Theme.label("Sidebar width"), BorderLayout.NORTH);
+        JPanel sliderRow = new JPanel(new BorderLayout(8, 0));
+        sliderRow.setOpaque(false);
+        sliderRow.add(sidebarWidthSlider, BorderLayout.CENTER);
+        sliderRow.add(sidebarWidthValue, BorderLayout.EAST);
+        widthControl.add(sliderRow, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new BorderLayout(16, 0));
         bottom.setOpaque(false);
         bottom.add(current, BorderLayout.WEST);
+        bottom.add(widthControl, BorderLayout.EAST);
         card.add(bottom, BorderLayout.SOUTH);
         updateCurrent();
         return card;
@@ -99,29 +120,13 @@ public class SettingsPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
         panel.setOpaque(false);
 
-        JPanel roleCard = Theme.card();
-        roleCard.setLayout(new BorderLayout(0, 12));
-        roleCard.add(Theme.section("Available Roles"), BorderLayout.NORTH);
-        Theme.styleTable(roleTable);
-        roleTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        roleTable.getColumnModel().getColumn(0).setPreferredWidth(260);
-        roleTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) loadSelectedRole();
-        });
-        roleCard.add(Theme.scroll(roleTable, 0), BorderLayout.CENTER);
-
-        JPanel form = new JPanel(new BorderLayout(0, 8));
-        form.setOpaque(false);
-        form.add(Theme.label("Role name"), BorderLayout.NORTH);
-        form.add(roleField, BorderLayout.CENTER);
-
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         buttons.setOpaque(false);
         addRoleButton.addActionListener(e -> onAddRole());
         updateRoleButton.addActionListener(e -> onUpdateRole());
         deleteRoleButton.addActionListener(e -> onDeleteRole());
         clearRoleButton.addActionListener(e -> {
-            roleTable.clearSelection();
+            accessTable.clearSelection();
             roleField.setText("");
             setRoleMode(false);
         });
@@ -130,28 +135,31 @@ public class SettingsPanel extends JPanel {
         buttons.add(deleteRoleButton);
         buttons.add(clearRoleButton);
 
-        JPanel footer = new JPanel(new BorderLayout(0, 12));
-        footer.setOpaque(false);
-        footer.add(form, BorderLayout.NORTH);
-        footer.add(buttons, BorderLayout.SOUTH);
-        roleCard.add(footer, BorderLayout.SOUTH);
+        JPanel roleTools = new JPanel(new BorderLayout(0, 8));
+        roleTools.setOpaque(false);
+        JPanel roleFieldPanel = new JPanel(new BorderLayout(0, 6));
+        roleFieldPanel.setOpaque(false);
+        roleFieldPanel.add(Theme.label("Role name"), BorderLayout.NORTH);
+        roleFieldPanel.add(roleField, BorderLayout.CENTER);
+        roleTools.add(roleFieldPanel, BorderLayout.CENTER);
+        roleTools.add(buttons, BorderLayout.SOUTH);
 
-        JPanel accessCard = Theme.card();
-        accessCard.setLayout(new BorderLayout(0, 12));
-        accessCard.add(Theme.section("Side Menu Access"), BorderLayout.NORTH);
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(0, 12));
+        card.add(Theme.section("Side Menu Access"), BorderLayout.NORTH);
         Theme.styleTable(accessTable);
-        accessTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        accessTable.setRowHeight(34);
+        accessTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        accessTable.setRowHeight(38);
         accessTable.getColumnModel().getColumn(0).setPreferredWidth(170);
         for (int i = 1; i < accessTable.getColumnCount(); i++)
             accessTable.getColumnModel().getColumn(i).setPreferredWidth(125);
+        accessTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) loadSelectedRole();
+        });
         accessModel.addTableModelListener(this::onAccessChanged);
-        accessCard.add(Theme.scroll(accessTable, 0), BorderLayout.CENTER);
-
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, roleCard, accessCard);
-        split.setResizeWeight(0.42);
-        split.setBorder(null);
-        panel.add(split, BorderLayout.CENTER);
+        card.add(Theme.scroll(accessTable, 0), BorderLayout.CENTER);
+        card.add(roleTools, BorderLayout.SOUTH);
+        panel.add(card, BorderLayout.CENTER);
         return panel;
     }
 
@@ -163,6 +171,7 @@ public class SettingsPanel extends JPanel {
     }
 
     private void refreshAccessMatrix() {
+        String selected = roleField.getText();
         refreshingAccess = true;
         try {
             accessModel.setRowCount(0);
@@ -176,6 +185,20 @@ public class SettingsPanel extends JPanel {
             }
         } finally {
             refreshingAccess = false;
+        }
+        int selectedRow = -1;
+        for (int row = 0; row < accessModel.getRowCount(); row++) {
+            if (selected.equals(accessModel.getValueAt(row, 0))) {
+                selectedRow = row;
+                break;
+            }
+        }
+        if (selectedRow >= 0) {
+            accessTable.setRowSelectionInterval(selectedRow, selectedRow);
+            setRoleMode(true);
+        } else {
+            accessTable.clearSelection();
+            setRoleMode(false);
         }
     }
 
@@ -206,36 +229,16 @@ public class SettingsPanel extends JPanel {
     }
 
     private void loadSelectedRole() {
-        int row = roleTable.getSelectedRow();
+        int row = accessTable.getSelectedRow();
         if (row < 0) return;
-        roleField.setText((String) roleModel.getValueAt(row, 0));
+        roleField.setText((String) accessModel.getValueAt(row, 0));
         setRoleMode(true);
-    }
-
-    private void refreshRoles() {
-        String selected = roleField.getText();
-        roleModel.setRowCount(0);
-        for (String role : manager.getRoles()) roleModel.addRow(new Object[]{role});
-
-        boolean found = false;
-        for (int i = 0; i < roleModel.getRowCount(); i++) {
-            if (selected.equals(roleModel.getValueAt(i, 0))) {
-                roleTable.setRowSelectionInterval(i, i);
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            roleTable.clearSelection();
-            if (!selected.isEmpty()) roleField.setText("");
-            setRoleMode(false);
-        }
     }
 
     private void onAddRole() {
         try {
             manager.addRole(roleField.getText());
-            roleTable.clearSelection();
+            accessTable.clearSelection();
             roleField.setText("");
             setRoleMode(false);
             Theme.success(this, "The role was added.");
@@ -248,9 +251,9 @@ public class SettingsPanel extends JPanel {
 
     private void onUpdateRole() {
         try {
-            int row = roleTable.getSelectedRow();
+            int row = accessTable.getSelectedRow();
             if (row < 0) throw new ValidationException("Please select a role from the table first.");
-            String oldName = (String) roleModel.getValueAt(row, 0);
+            String oldName = (String) accessModel.getValueAt(row, 0);
             manager.updateRole(oldName, roleField.getText());
             Theme.success(this, "The role was updated.");
         } catch (ValidationException ex) {
@@ -262,9 +265,9 @@ public class SettingsPanel extends JPanel {
 
     private void onDeleteRole() {
         try {
-            int row = roleTable.getSelectedRow();
+            int row = accessTable.getSelectedRow();
             if (row < 0) throw new ValidationException("Please select a role from the table first.");
-            String name = (String) roleModel.getValueAt(row, 0);
+            String name = (String) accessModel.getValueAt(row, 0);
             if (!Theme.confirm(this, "Delete the role \"" + name + "\"?")) return;
             manager.deleteRole(name);
             roleField.setText("");

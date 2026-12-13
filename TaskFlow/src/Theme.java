@@ -483,6 +483,30 @@ public final class Theme {
         }
     }
 
+    /** Wraps long table values so they remain visible without relying only on tooltips. */
+    public static class WrappedTextRenderer extends JTextArea implements TableCellRenderer {
+        private static final long serialVersionUID = 1L;
+
+        public WrappedTextRenderer() {
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setEditable(false);
+            setFocusable(false);
+            setOpaque(true);
+            setFont(TABLE_FONT);
+            setBorder(BorderFactory.createEmptyBorder(3, 5, 3, 5));
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
+                                                       boolean focused, int row, int column) {
+            setText(value == null ? "" : value.toString());
+            setBackground(selected ? table.getSelectionBackground() : (row % 2 == 0 ? CARD : ZEBRA));
+            setForeground(selected ? table.getSelectionForeground() : TEXT);
+            return this;
+        }
+    }
+
     /** Draws a table cell's text as a small coloured badge ("pill"). */
     public static class PillRenderer extends JComponent implements TableCellRenderer {
         private static final long serialVersionUID = 1L;

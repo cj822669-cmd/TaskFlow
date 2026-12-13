@@ -1,5 +1,9 @@
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 
 /**
@@ -16,34 +20,44 @@ public class DataStore {
     public String getPath() { return file.getAbsolutePath(); }
 
     public void save(TaskManager m) throws IOException {
-        File tmp = new File(file.getAbsolutePath() + ".tmp");
-        try (PrintWriter w = new PrintWriter(new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8))) {
-            for (Project p : m.getProjects()) {
-                w.println(join("P", p.getId(), p.getName(), p.getDescription(),
-                        p.getStartDate().toString(), p.getDueDate().toString(), p.getStatus().name()));
-            }
-            for (String role : m.getRoles()) {
-                String[] record = new String[TaskManager.ACCESS_FEATURES.length + 2];
-                record[0] = "R";
-                record[1] = role;
-                for (int i = 0; i < TaskManager.ACCESS_FEATURES.length; i++) {
-                    record[i + 2] = String.valueOf(m.hasRoleAccess(role, TaskManager.ACCESS_FEATURES[i]));
+        Path target = file.toPath().toAbsolutePath();
+        Path tmp = Files.createTempFile(target.getParent(), "taskflow-", ".tmp");
+        boolean moved = false;
+        try {
+            try (BufferedWriter w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                for (Project p : m.getProjects()) {
+                    writeRecord(w, "P", p.getId(), p.getName(), p.getDescription(),
+                            p.getStartDate().toString(), p.getDueDate().toString(), p.getStatus().name());
                 }
-                w.println(join(record));
+                for (String role : m.getRoles()) {
+                    String[] record = new String[TaskManager.ACCESS_FEATURES.length + 2];
+                    record[0] = "R";
+                    record[1] = role;
+                    for (int i = 0; i < TaskManager.ACCESS_FEATURES.length; i++) {
+                        record[i + 2] = String.valueOf(m.hasRoleAccess(role, TaskManager.ACCESS_FEATURES[i]));
+                    }
+                    writeRecord(w, record);
+                }
+                for (TeamMember t : m.getMembers()) {
+                    writeRecord(w, "M", t.getId(), t.getName(), t.getRole(), t.getEmail());
+                }
+                for (Task t : m.getTasks()) {
+                    writeRecord(w, "T", t.getId(), t.getProjectId(), t.getTitle(), t.getDescription(),
+                            t.getAssigneeId(), t.getDueDate().toString(), t.getPriority().name(),
+                            t.getStatus().name(), String.valueOf(t.getProgress()),
+                            t.getCreatedDate().toString(),
+                            t.getCompletedDate() == null ? "" : t.getCompletedDate().toString());
+                }
             }
-            for (TeamMember t : m.getMembers()) {
-                w.println(join("M", t.getId(), t.getName(), t.getRole(), t.getEmail()));
+            try {
+                Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
             }
-            for (Task t : m.getTasks()) {
-                w.println(join("T", t.getId(), t.getProjectId(), t.getTitle(), t.getDescription(),
-                        t.getAssigneeId(), t.getDueDate().toString(), t.getPriority().name(),
-                        t.getStatus().name(), String.valueOf(t.getProgress()),
-                        t.getCreatedDate().toString(),
-                        t.getCompletedDate() == null ? "" : t.getCompletedDate().toString()));
-            }
+            moved = true;
+        } finally {
+            if (!moved) Files.deleteIfExists(tmp);
         }
-        if (file.exists() && !file.delete()) throw new IOException("Cannot replace " + file);
-        if (!tmp.renameTo(file)) throw new IOException("Cannot write " + file);
     }
 
     public void load(TaskManager m) throws IOException {
@@ -90,6 +104,11 @@ public class DataStore {
             sb.append(escape(parts[i]));
         }
         return sb.toString();
+    }
+
+    private static void writeRecord(BufferedWriter writer, String... parts) throws IOException {
+        writer.write(join(parts));
+        writer.newLine();
     }
 
     private static String escape(String s) {
