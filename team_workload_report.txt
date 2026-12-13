@@ -1,0 +1,12 @@
+==========================================================================
+  TASKFLOW - TEAM WORKLOAD REPORT
+  Generated: 2026-12-13 16:58
+==========================================================================
+
+Member             Role             Assigned  Open   Done   Overdue  Avg Progress
+--------------------------------------------------------------------------------
+Maria Santos       Project Manager  3         2      1      1        63%
+Juan Dela Cruz     Developer        3         2      1      0        82%
+Ana Reyes          UI/UX Designer   2         1      1      0        65%
+Carlo Mendoza      QA Tester        2         2      0      0        0%
+(Unassigned)       -                1         1      0      0        0%

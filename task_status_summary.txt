@@ -1,0 +1,21 @@
+==========================================================================
+  TASKFLOW - TASK STATUS SUMMARY
+  Generated: 2026-12-13 16:59
+==========================================================================
+
+Status          Tasks
+---------------------
+To Do               3
+In Progress         4
+In Review           1
+Done                3
+TOTAL              11
+
+Open tasks by priority
+---------------------
+Low                 1
+Medium              3
+High                2
+Urgent              2
+
+Overdue tasks: 1

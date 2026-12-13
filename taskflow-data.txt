@@ -1,18 +1,18 @@
-P	PRJ-001	Website Redesign	Redesign the company website with a modern, mobile-friendly layout.	2026-11-12	2027-01-11	ACTIVE
-P	PRJ-002	Mobile App Launch	Build and release version 1.0 of the customer mobile app.	2026-11-28	2027-02-10	ACTIVE
-P	PRJ-003	Office Network Upgrade	Replace old network equipment in the main office.	2026-10-13	2026-12-22	ACTIVE
+P	PRJ-001	Website Redesign	Redesign the company website with a modern, mobile-friendly layout. fasdf	2026-11-13	2027-01-12	ACTIVE
+P	PRJ-002	Mobile App Launch	Build and release version 1.0 of the customer mobile app.	2026-11-29	2027-02-11	ACTIVE
+P	PRJ-003	Office Network Upgrade	Replace old network equipment in the main office.	2026-10-14	2026-12-23	ACTIVE
 M	EMP-001	Maria Santos	Project Manager	maria.santos@example.com
 M	EMP-002	Juan Dela Cruz	Developer	juan.delacruz@example.com
 M	EMP-003	Ana Reyes	UI/UX Designer	ana.reyes@example.com
 M	EMP-004	Carlo Mendoza	QA Tester	carlo.mendoza@example.com
-T	TSK-001	PRJ-001	Design homepage mockup	Create the homepage design in Figma.	EMP-003	2026-12-07	HIGH	DONE	100	2026-11-14	2026-12-05
-T	TSK-002	PRJ-001	Develop responsive layout	Code the layout using HTML/CSS.	EMP-002	2026-12-19	HIGH	IN_PROGRESS	60	2026-11-22	
-T	TSK-003	PRJ-001	Write product page content	Prepare all text for the product pages.	EMP-001	2026-12-10	MEDIUM	IN_PROGRESS	40	2026-11-24	
-T	TSK-004	PRJ-001	Cross-browser testing	Test on Chrome, Firefox, Edge and Safari.	EMP-004	2027-01-01	MEDIUM	TO_DO	0	2026-12-02	
-T	TSK-005	PRJ-002	Define app requirements	Meet stakeholders and write the requirements list.	EMP-001	2026-12-09	URGENT	DONE	100	2026-11-28	2026-12-08
-T	TSK-006	PRJ-002	Build login module	Implement sign-in and registration screens.	EMP-002	2026-12-26	URGENT	IN_REVIEW	85	2026-12-02	
-T	TSK-007	PRJ-002	Create app icons and UI kit	Design icons and reusable UI components.	EMP-003	2026-12-22	LOW	IN_PROGRESS	30	2026-12-04	
-T	TSK-008	PRJ-002	Prepare test plan	Write test cases for all major features.	EMP-004	2027-01-11	MEDIUM	TO_DO	0	2026-12-07	
-T	TSK-009	PRJ-003	Survey current network setup	Document existing switches and cabling.	EMP-002	2026-12-02	HIGH	DONE	100	2026-10-23	2026-11-30
-T	TSK-010	PRJ-003	Purchase switches and cables	Get quotations and purchase equipment.	EMP-001	2026-12-15	HIGH	IN_PROGRESS	50	2026-11-27	
-T	TSK-011	PRJ-003	Install and configure router	Install the new router and test connectivity.		2026-12-20	URGENT	TO_DO	0	2026-12-09	
+T	TSK-001	PRJ-001	Design homepage mockup	Create the homepage design in Figma.	EMP-003	2026-12-08	HIGH	DONE	100	2026-11-15	2026-12-06
+T	TSK-002	PRJ-001	Develop responsive layout	Code the layout using HTML/CSS.	EMP-002	2026-12-20	HIGH	IN_PROGRESS	60	2026-11-23	
+T	TSK-003	PRJ-001	Write product page content	Prepare all text for the product pages.	EMP-001	2026-12-11	MEDIUM	IN_PROGRESS	40	2026-11-25	
+T	TSK-004	PRJ-001	Cross-browser testing	Test on Chrome, Firefox, Edge and Safari.	EMP-004	2027-01-02	MEDIUM	TO_DO	0	2026-12-03	
+T	TSK-005	PRJ-002	Define app requirements	Meet stakeholders and write the requirements list.	EMP-001	2026-12-10	URGENT	DONE	100	2026-11-29	2026-12-09
+T	TSK-006	PRJ-002	Build login module	Implement sign-in and registration screens.	EMP-002	2026-12-27	URGENT	IN_REVIEW	85	2026-12-03	
+T	TSK-007	PRJ-002	Create app icons and UI kit	Design icons and reusable UI components.	EMP-003	2026-12-23	LOW	IN_PROGRESS	30	2026-12-05	
+T	TSK-008	PRJ-002	Prepare test plan	Write test cases for all major features.	EMP-004	2027-01-12	MEDIUM	TO_DO	0	2026-12-08	
+T	TSK-009	PRJ-003	Survey current network setup	Document existing switches and cabling.	EMP-002	2026-12-03	HIGH	DONE	100	2026-10-24	2026-12-01
+T	TSK-010	PRJ-003	Purchase switches and cables	Get quotations and purchase equipment.	EMP-001	2026-12-16	HIGH	IN_PROGRESS	50	2026-11-28	
+T	TSK-011	PRJ-003	Install and configure router	Install the new router and test connectivity.		2026-12-21	URGENT	TO_DO	0	2026-12-10	
