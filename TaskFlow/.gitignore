@@ -1,3 +1,4 @@
 out/
 taskflow-data.txt
 *.class
+/src/.env
