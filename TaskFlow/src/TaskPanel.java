@@ -47,6 +47,7 @@ public class TaskPanel extends JPanel {
     private final JComboBox<String> sortBox = new JComboBox<>(TaskManager.SORT_OPTIONS);
     private final JCheckBox overdueOnly = new JCheckBox("Overdue only");
     private final JCheckBox hideDone = new JCheckBox("Hide completed");
+    private final JCheckBox inProgressOnly = new JCheckBox("In Progress only");
     private final JLabel countLabel = Theme.muted(" ");
 
     private final DefaultTableModel model = new DefaultTableModel(
@@ -94,7 +95,7 @@ public class TaskPanel extends JPanel {
         Theme.styleCombo(sortBox, 105);
         searchField.setPreferredSize(new Dimension(190, 34));
         searchField.setToolTipText("Search by task ID, title, description, project or assignee");
-        for (JCheckBox c : new JCheckBox[]{overdueOnly, hideDone}) {
+        for (JCheckBox c : new JCheckBox[]{overdueOnly, hideDone, inProgressOnly}) {
             c.setFont(Theme.FONT);
             c.setOpaque(false);
         }
@@ -111,7 +112,7 @@ public class TaskPanel extends JPanel {
         r2.add(fPriority); r2.add(fAssignee);
         r2.add(Theme.label("Sort by:")); r2.add(sortBox);
         JPanel r3 = flow();
-        r3.add(overdueOnly); r3.add(hideDone);
+        r3.add(overdueOnly); r3.add(hideDone); r3.add(inProgressOnly);
         JButton reset = Theme.button("Reset Filters", Theme.GRAY_BTN);
         reset.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         reset.addActionListener(e -> resetFilters());
@@ -126,7 +127,7 @@ public class TaskPanel extends JPanel {
         java.awt.event.ActionListener al = e -> { if (!updating) refreshTable(); };
         fProject.addActionListener(al); fStatus.addActionListener(al); fPriority.addActionListener(al);
         fAssignee.addActionListener(al); sortBox.addActionListener(al);
-        overdueOnly.addActionListener(al); hideDone.addActionListener(al);
+        overdueOnly.addActionListener(al); hideDone.addActionListener(al); inProgressOnly.addActionListener(al);
 
         card.add(r1); card.add(r2); card.add(r3);
         return card;
@@ -417,6 +418,7 @@ public class TaskPanel extends JPanel {
         sortBox.setSelectedIndex(0);
         overdueOnly.setSelected(false);
         hideDone.setSelected(false);
+        inProgressOnly.setSelected(false);
         updating = false;
         refreshTable();
     }
@@ -424,9 +426,12 @@ public class TaskPanel extends JPanel {
     private void refreshTable() {
         Object p = fProject.getSelectedItem(), s = fStatus.getSelectedItem(),
                 pr = fPriority.getSelectedItem(), a = fAssignee.getSelectedItem();
+        TaskStatus statusFilter = inProgressOnly.isSelected()
+                ? TaskStatus.IN_PROGRESS
+                : (s instanceof TaskStatus ? (TaskStatus) s : null);
         List<Task> list = mgr.searchTasks(searchField.getText(),
                 p instanceof Project ? ((Project) p).getId() : null,
-                s instanceof TaskStatus ? (TaskStatus) s : null,
+                statusFilter,
                 pr instanceof Priority ? (Priority) pr : null,
                 a instanceof TeamMember ? ((TeamMember) a).getId() : null,
                 overdueOnly.isSelected(), hideDone.isSelected(), (String) sortBox.getSelectedItem());
